@@ -74,11 +74,14 @@ if df is not None:
     subject_columns = [col for col in df.columns if any(subject in col.lower() for subject in ['math', 'physics', 'chemistry', 'chem']) and col != 'Percentage']
     
     if subject_columns:
+        # Add Overall_Average column to dataframe for use in filters
+        df['Overall_Average'] = df[subject_columns].mean(axis=1)
+        
         # Grade-based filters
         st.sidebar.markdown("### Performance Filters")
         
-        # Calculate overall average for filtering (but don't add to dataframe yet)
-        overall_avg = df[subject_columns].mean(axis=1)
+        # Calculate overall average for filtering
+        overall_avg = df['Overall_Average']
         
         performance_level = st.sidebar.selectbox(
             "Overall Performance Level",
@@ -124,31 +127,6 @@ if df is not None:
                     df = df[(df[subject] >= 60) & (df[subject] < 70)]
                 elif "F " in subject_grade:
                     df = df[df[subject] < 60]
-        
-        # Top/Bottom performers filter
-        st.sidebar.markdown("### Special Filters")
-        special_filter = st.sidebar.selectbox(
-            "Special Categories",
-            ["All Students", "Top 10%", "Bottom 10%", "Consistent Performers", "Variable Performers"],
-            key="special_filter"
-        )
-        
-        if special_filter == "Top 10%":
-            threshold = df['Overall_Average'].quantile(0.9)
-            df = df[df['Overall_Average'] >= threshold]
-        elif special_filter == "Bottom 10%":
-            threshold = df['Overall_Average'].quantile(0.1)
-            df = df[df['Overall_Average'] <= threshold]
-        elif special_filter == "Consistent Performers":
-            # Students with low standard deviation across subjects
-            df['Score_Std'] = df[subject_columns].std(axis=1)
-            threshold = df['Score_Std'].quantile(0.3)  # Bottom 30% in terms of variability
-            df = df[df['Score_Std'] <= threshold]
-        elif special_filter == "Variable Performers":
-            # Students with high standard deviation across subjects
-            df['Score_Std'] = df[subject_columns].std(axis=1)
-            threshold = df['Score_Std'].quantile(0.7)  # Top 30% in terms of variability
-            df = df[df['Score_Std'] >= threshold]
     
     # Display filtered data info
     st.sidebar.markdown(f"**Filtered Students:** {len(df)}")
